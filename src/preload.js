@@ -1,0 +1,4 @@
+import {useEffect,useState} from 'react';
+import {combinations,imagePath} from './config.js';
+const retained = new Map();
+export function usePreload(){const [state,setState]=useState({ready:false,count:0,error:false});const [attempt,retry]=useState(0);useEffect(()=>{let active=true;setState({ready:false,count:0,error:false});Promise.all(combinations.map(imagePath).map(async path=>{const img=new Image();img.src=path;await img.decode();if(img.naturalWidth!==1600 || img.naturalHeight!==1000)throw new Error('Incorrect image dimensions');if(active){retained.set(path,img);setState(previous=>({...previous,count:previous.count+1}));}})).then(()=>{if(active)setState({ready:true,count:27,error:false});}).catch(()=>{if(active)setState(v=>({...v,error:true}));});return()=>{active=false;};},[attempt]);return {...state,retry:()=>retry(n=>n+1)};}
