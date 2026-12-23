@@ -18,17 +18,17 @@ test('price responds to every finish and size; invalid size blocks contact',asyn
  expect(estimate(200,initialSelection)).toEqual({low:31500,high:38500,currency:'USD'});
  for(const g of config.groups)for(const o of g.options.slice(1)){expect(estimate(200,{...initialSelection,[g.id]:o.id}).low).toBeGreaterThan(31500);}
  await page.locator('#size').fill('300');await expect(page.locator('.price')).toHaveText('$47,250–$57,750');
- await page.locator('#size').fill('0');await expect(page.getByRole('alert')).toBeVisible();await expect(page.getByRole('button',{name:'Get My Detailed Estimate'})).toBeDisabled();
+ await page.locator('#size').fill('0');await expect(page.getByRole('alert')).toBeVisible();await expect(page.getByRole('button',{name:'Review & save estimate'})).toBeDisabled();
  await page.locator('#size').fill('');await expect(page.locator('.price')).toHaveText('Add your kitchen size');
  await page.locator('#size').fill('1501');await expect(page.getByRole('alert')).toBeVisible();
- await page.getByRole('button',{name:'Under 100',exact:true}).click();await expect(page.locator('#size')).toHaveValue('80');
+ await page.getByRole('button',{name:'80',exact:true}).click();await expect(page.locator('#size')).toHaveValue('80');
 });
 test('preload failure disables controls and retry recovers',async({page})=>{
  await page.route('**/kitchen-white-quartz-oak.webp',r=>r.abort());await page.goto('/');await expect(page.getByRole('button',{name:'Try again'})).toBeVisible();await expect(page.getByRole('radio').first()).toBeDisabled();await page.unroute('**/kitchen-white-quartz-oak.webp');await page.getByRole('button',{name:'Try again'}).click();await expect(page.getByRole('radio').first()).toBeEnabled();
 });
 test('lead is gated and exports the actual configuration',async({page})=>{
- await page.goto('/');await expect(page.getByLabel('Email',{exact:true})).toHaveCount(0);await expect(page.getByRole('radio').first()).toBeEnabled();await page.getByRole('button',{name:'Use This Configuration'}).click();await page.getByRole('button',{name:'Get My Detailed Estimate'}).click();await page.getByLabel('Name',{exact:true}).fill('Morgan Ellis');await page.getByLabel('Email',{exact:true}).fill('morgan@example.com');await page.getByLabel('Phone',{exact:true}).fill('+1 555 123 4567');
- const promise=page.waitForEvent('download');await page.getByRole('button',{name:'Download My Estimate Request'}).click();const d=await promise;const stream=await d.createReadStream();let text='';for await(const chunk of stream)text+=chunk;const data=JSON.parse(text);expect(data.contact.name).toBe('Morgan Ellis');expect(data.kitchen.squareFeet).toBe(200);expect(data.kitchen.selections).toHaveLength(3);expect(data.estimate.low).toBe(31500);await expect(page.getByText('Your project, ready to share.')).toBeVisible();
+ await page.goto('/');await expect(page.getByLabel('Email',{exact:true})).toHaveCount(0);await expect(page.getByRole('radio').first()).toBeEnabled();await page.getByRole('button',{name:'Review & save estimate'}).click();await page.getByLabel('Name',{exact:true}).fill('Morgan Ellis');await page.getByLabel('Email',{exact:true}).fill('morgan@example.com');await page.getByLabel('Phone',{exact:true}).fill('+1 555 123 4567');
+ const promise=page.waitForEvent('download');await page.getByRole('button',{name:'Download estimate'}).click();const d=await promise;const stream=await d.createReadStream();let text='';for await(const chunk of stream)text+=chunk;const data=JSON.parse(text);expect(data.contact.name).toBe('Morgan Ellis');expect(data.kitchen.squareFeet).toBe(200);expect(data.kitchen.selections).toHaveLength(3);expect(data.estimate.low).toBe(31500);await expect(page.getByText('Download started')).toBeVisible();
 });
 test('mobile has no horizontal overflow and selected controls are keyboard accessible',async({page})=>{
  await page.setViewportSize({width:375,height:812});await page.goto('/');await expect(page.getByRole('radio').first()).toBeEnabled();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();await page.locator('input[name=cabinet]').first().focus();await page.keyboard.press('ArrowRight');await expect(page.locator('input[name=cabinet][value=oak]')).toBeChecked();await page.screenshot({path:'test-results/mobile.png',fullPage:true});
